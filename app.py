@@ -5,6 +5,7 @@ import pandas as pd
 
 ARQUIVO_CSV = Path("dados/Tabela_Matricula_2025_V2.csv")
 ARQUIVO_JSON = Path("ies_pb_2025.json")
+ARQUIVO_DATASET = Path("dataset/db.json")
 CAMPOS = {
     "no_entidade": "NO_ENTIDADE",
     "co_entidade": "CO_ENTIDADE",
@@ -29,7 +30,6 @@ CAMPOS = {
     "qt_mat_esp": "QT_MAT_ESP",
 }
 
-
 def extrair_dados():
     df = pd.read_csv(
         ARQUIVO_CSV,
@@ -50,10 +50,27 @@ def extrair_dados():
 
 def main():
     dados = extrair_dados()
+
+    for ie in dados:
+        ie["id"] = ie["co_entidade"]
+
     with open(ARQUIVO_JSON, "w", encoding="utf-8") as f:
         json.dump(dados, f, ensure_ascii=False, indent=2)
-    print(f"{len(dados)} instituições salvas em {ARQUIVO_JSON}")
 
+    with open(ARQUIVO_DATASET, encoding="utf-8") as f:
+        ufs_municipios = json.load(f)
 
+    db = {
+        "instituicoesensino": dados,
+        "estados": ufs_municipios["estados"],
+        "municipios": ufs_municipios["municipios"],
+    }
+    with open("db.json", "w", encoding="utf-8") as f:
+        json.dump(db, f, ensure_ascii=False, indent=2)
+
+    print(
+        f"{len(dados)} IEs, {len(db['estados'])} estados e "
+        f"{len(db['municipios'])} municípios salvos em db.json"
+    )
 if __name__ == "__main__":
     main()
